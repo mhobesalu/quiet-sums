@@ -1,0 +1,20 @@
+{
+  "appId": "ee.silgrowth.quietsums",
+  "appName": "Quiet Sums",
+  "webDir": "www",
+  "backgroundColor": "#f4f5f2",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "QuietSums",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DEFAULT",
+      "insetsHandling": "css"
+    }
+  },
+  "android": {
+    "backgroundColor": "#f4f5f2"
+  }
+}

@@ -1,0 +1,9 @@
+Quiet Sums is a number logic puzzle. Fill the grid with numbers 1 to 9 so each row, each column and each coloured group adds up to its target sum.
+
+How to test:
+1. Open the app. A short "How to play" box appears; tap Close.
+2. Tap a square, then a number on the keypad. Tap Hint repeatedly to fill the puzzle and see the "Solved." screen.
+3. Puzzles 1 to 10 in every level are free. Tap the › arrow to go to puzzle 11: it shows the unlock screen.
+4. In-app purchase: on puzzle 11, tap "Unlock all puzzles". This is a one-time non-consumable purchase (ee.silgrowth.quietsums.allpuzzles). "Restore purchase" is on the same screen.
+
+The app has no accounts, no ads, no analytics and no network calls besides the App Store purchase. Puzzles are generated on the device, and progress is saved only on the device.

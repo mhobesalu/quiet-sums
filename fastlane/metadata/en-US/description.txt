@@ -1,0 +1,22 @@
+A calm number puzzle for quiet minutes.
+
+Fill the grid with numbers from 1 to 9 so that:
+• every row adds up to the number beside it
+• every column adds up to the number above it
+• every soft-coloured group adds up to its small number
+
+Every puzzle has exactly one answer, and you can always reach it by thinking. No guessing needed.
+
+Five levels, from a gentle 4×4 grid to a 7×7 expert grid, with 999 puzzles in each level.
+
+Made to be restful:
+• No timer, no streaks, no scores, no daily pressure
+• Wrong numbers show gently in red (you can turn this off)
+• Hint fixes a mistake or fills in the next number you could work out
+• Undo and start over whenever you like
+• Soft muted colours and a dark mode
+• No ads, no account, no data collected, works offline
+
+Puzzles 1 to 10 in every level are free. Unlock all puzzles with one small payment. No subscription.
+
+From the makers of Mischief & Motive and Decoded: True Stories.

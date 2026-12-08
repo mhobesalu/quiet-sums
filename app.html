@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quiet Sums</title>
+<meta name="claude:search" content="A calm number puzzle: fill a square grid with digits 1 to 9 so every row, every column and every soft-coloured group adds up to its target sum. Five levels from a small 4 by 4 grid to 7 by 7, mistakes shown gently and a hint button. A sum grid or killer-sudoku-style puzzle with no timer and no scores.">
+<meta name="theme-color" content="#f4f5f2">
+<!--PWA-->
+<style>
+@font-face{font-family:Figtree;font-style:normal;font-weight:400 700;font-display:swap;src:url(data:font/woff2;base64,/*FONT*/) format("woff2")}
+/* VOICE: quiet, unhurried, a pencil-and-paper puzzle on a kitchen table.
+   IDEA: a printed puzzle page; soft tinted groups like watercolour wash on paper.
+   PICTURE: the board itself, large, right under a small title.
+   COLOUR and TYPE: off-white paper, graphite ink, six muted washes; Figtree with tabular figures.
+   LAYOUT: one centred column: title, level picker, board, number pad, hint/undo. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f5f2,#16181a);--card:light-dark(#ffffff,#1f2225);--ink:light-dark(#2a2e33,#e7e9ea);--soft:light-dark(#6d737a,#9aa1a8);
+ --line:light-dark(#d9dcd8,#33383d);--grid:light-dark(rgba(60,66,72,.32),rgba(225,230,235,.40));--strong:light-dark(#6b727a,#aab2b9);--sel:light-dark(#2f6f8f,#8cc3dd);--selbg:light-dark(rgba(47,111,143,.13),rgba(140,195,221,.16));
+ --bad:light-dark(#b4554b,#f0a196);--badbg:light-dark(rgba(180,85,75,.10),rgba(240,161,150,.12));--ok:light-dark(#4f7a5a,#9fcca9);--hint:light-dark(#6a5a8c,#c4b5e6);
+ --c0:light-dark(#e2eadf,#2c3d30);--c1:light-dark(#dde6ee,#283846);--c2:light-dark(#efe7da,#433a2e);--c3:light-dark(#e8e2ef,#373047);--c4:light-dark(#f2e2df,#46302d);--c5:light-dark(#e3ecea,#263b37);
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+main{max-width:600px;margin:0 auto;padding:18px 14px 40px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{font-size:26px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+.help{background:none;border:0;color:var(--soft);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0;min-height:44px}
+.levels{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.levels button{flex:1 1 0;border:1px solid var(--line);background:var(--card);color:var(--soft);font:inherit;font-size:15px;font-weight:500;padding:9px 4px;border-radius:999px;cursor:pointer;min-height:44px}
+.levels button[aria-pressed=true]{border-color:var(--strong);color:var(--ink);font-weight:700}
+.nav{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 10px;color:var(--soft);font-size:15px}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer;line-height:1}
+.nav button:disabled{opacity:.35;cursor:default}
+.nav span{min-width:110px;text-align:center;font-variant-numeric:tabular-nums}
+.board{--n:5;--cs:min(70px,calc((min(100vw,600px) - 28px - 8px)/(var(--n) + 1)));display:grid;grid-template-columns:repeat(calc(var(--n) + 1),var(--cs));grid-auto-rows:var(--cs);justify-content:center;margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.sum{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600;font-size:calc(var(--cs)*.36);color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.05}
+.sum small{font-size:max(11px,calc(var(--cs)*.2));font-weight:500;color:var(--soft);opacity:.8;min-height:1.1em}
+.sum.ok{color:var(--ok)}.sum.ok small{visibility:hidden}
+.sum.over small{color:var(--bad)}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cs)*.42);font-weight:500;padding-top:calc(var(--cs)*.16);font-variant-numeric:tabular-nums;cursor:pointer;border:0 solid var(--strong);box-shadow:inset 0 0 0 .5px var(--grid)}
+.cell .cs{position:absolute;top:2px;left:3px;font-size:max(10px,calc(var(--cs)*.19));font-weight:600;color:var(--strong);line-height:1}
+.cell.given{font-weight:700}
+.cell.user{color:var(--sel)}
+.cell.hint{color:var(--hint)}
+.cell.bad{color:var(--bad);background-image:linear-gradient(var(--badbg),var(--badbg))}
+.cell.peer{background-image:linear-gradient(rgba(127,127,127,.06),rgba(127,127,127,.06))}
+.cell.selected{background-image:linear-gradient(var(--selbg),var(--selbg));box-shadow:inset 0 0 0 2px var(--sel);z-index:1}
+.cell:focus{outline:none}
+.pad{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:420px;margin:18px auto 0}
+.pad button,.tools button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:22px;font-weight:600;cursor:pointer;font-variant-numeric:tabular-nums}
+.pad button:active,.tools button:active{background:var(--selbg)}
+.pad .erase{font-size:15px;font-weight:500;color:var(--soft)}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:420px;margin:10px auto 0}
+.tools button{font-size:15px;font-weight:500;min-height:46px;color:var(--soft)}
+button:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.done{max-width:420px;margin:18px auto 0;text-align:center;padding:16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.done p{margin:0 0 10px;font-size:18px;font-weight:600;color:var(--ok)}
+.done button{min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--strong);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.note{font-size:14px;color:var(--soft);text-align:center;margin:12px 0 0;min-height:1.5em}
+.lock{text-align:left}.lock h2{font-size:19px;margin:0 0 6px}.lock .sub{color:var(--soft);font-size:15px;margin:0 0 8px}
+.perks{margin:6px 0 12px;padding-left:20px;font-size:15px}.lock .price{font-size:22px;font-weight:700;margin:0 0 10px;color:var(--ink)}.price span{font-size:14px;font-weight:500;color:var(--soft)}
+.lock .buy,.lock .ghost{display:block;width:100%;text-align:center;text-decoration:none;margin-top:8px;min-height:46px;line-height:44px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+.lock .buy{background:var(--sel);color:var(--card);border:1px solid var(--sel)}.lock .ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:min(440px,92vw);padding:20px 22px}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{font-size:20px;margin:0 0 8px}dialog ul{padding-left:20px;margin:8px 0 14px}dialog li{margin:4px 0}
+dialog button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--strong);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.opt{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:15px}
+.opt input{width:20px;height:20px}
+.link{font-size:14px;color:var(--soft)}
+@media(max-width:400px){.levels button{font-size:13.5px}}
+@media (prefers-reduced-motion:no-preference){.cell{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Quiet Sums</h1><button class="help" id="helpBtn">How to play</button></header>
+<div class="levels" id="levels" role="group" aria-label="Level"></div>
+<div class="nav"><button id="prev" aria-label="Previous puzzle">‹</button><span id="pnum"></span><button id="next" aria-label="Next puzzle">›</button></div>
+<div class="board" id="board" tabindex="0" aria-label="Puzzle grid"></div>
+<div id="doneBox"></div>
+<div class="pad" id="pad"></div>
+<div class="tools"><button id="undo">Undo</button><button id="hint">Hint</button><button id="clear">Start over</button></div>
+<p class="note" id="note"></p>
+</main>
+<dialog id="help">
+<h2>How to play</h2>
+<p>Fill every square with a number from 1 to 9. Numbers can repeat.</p>
+<ul>
+<li>Each row adds up to the number on its left.</li>
+<li>Each column adds up to the number on top.</li>
+<li>Each coloured group adds up to its small number.</li>
+</ul>
+<p>New puzzles are made right on your device.</p>
+<p>The small grey number under a sum is what that line adds up to right now. Every puzzle can be solved by thinking, no guessing needed.</p>
+<label class="opt"><input type="checkbox" id="showBad" checked> Show wrong numbers straight away</label>
+<button id="helpClose">Close</button>
+</dialog>
+<script>
+{
+/*GEN*/
+const LEVELS=[
+ {name:'Gentle',n:4,min:2,max:3,extra:2},
+ {name:'Easy',n:5,min:2,max:4,extra:2},
+ {name:'Medium',n:5,min:3,max:6,extra:0},
+ {name:'Hard',n:6,min:3,max:6,extra:0},
+ {name:'Expert',n:7,min:3,max:7,extra:0}];
+const MAXP=999;
+const store={get(k,d){try{const v=localStorage.getItem('qs.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+ set(k,v){try{localStorage.setItem('qs.'+k,JSON.stringify(v))}catch(e){}}};
+let lv=store.get('level',0),pn=store.get('p'+lv,1),P,vals,kinds,hist,sel=-1,showBad=store.get('showBad',true);
+const $=id=>document.getElementById(id);
+const board=$('board');
+
+// ---------- store: one-time unlock in the apps, free demo on the website, everything open elsewhere ----------
+const FREE=10; // puzzles 1-10 of every level are free
+const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const ANDROID=NATIVE?window.Capacitor.getPlatform()==='android':/Android/i.test(navigator.userAgent);
+const WEBSITE=!NATIVE&&/(^|\.)github\.io$|sildpartners\.com$/.test(location.hostname);
+const OPEN=!NATIVE&&!WEBSITE; // private link: all puzzles open
+// Set these once the apps are live:
+const APP_STORE_URL='';
+const PLAY_URL='';
+const STORE_NAME=ANDROID?'Google Play':'the App Store';
+const STORE_LINK=ANDROID?PLAY_URL:APP_STORE_URL;
+let unlocked=OPEN||(!WEBSITE&&store.get('unlocked',false)),priceText='';
+const locked=()=>!unlocked&&pn>FREE;
+const shop={call:m=>window.Capacitor.nativePromise('Store',m,{}),
+ set(v){v=!!v;if(v!==unlocked){unlocked=v;store.set('unlocked',v);render()}},
+ async refresh(){if(!NATIVE)return;try{const r=await shop.call('isUnlocked');shop.set(r.unlocked)}catch(e){}
+  if(!priceText){try{const r=await shop.call('getProduct');priceText=r.price||'';if(locked())render()}catch(e){}}}};
+if(NATIVE){shop.refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)shop.refresh()});
+ try{const St=window.Capacitor.registerPlugin('Store');St.addListener('entitlement',r=>shop.set(r.unlocked))}catch(e){}}
+function noteSolved(){const k=lv+'_'+pn,d=store.get('solved',[]);if(d.includes(k))return;d.push(k);store.set('solved',d);
+ if(!NATIVE)return;const asks=store.get('asks',[]);for(const at of [10,40,120])if(d.length>=at&&!asks.includes(at)){asks.push(at);store.set('asks',asks);setTimeout(()=>shop.call('requestReview').catch(()=>{}),1500);break}}
+function lockCard(){
+  const perks=`<ul class="perks"><li>All 999 puzzles in every level</li><li>No ads, no subscription</li></ul>`;
+  if(WEBSITE)return `<div class="done lock"><h2>Puzzle ${pn} is in the full app</h2><p class="sub">This free version has puzzles 1 to ${FREE} in every level. The app for iPhone and Android has all of them, for one small payment.</p>${perks}
+   ${STORE_LINK?`<a class="buy" href="${STORE_LINK}" target="_blank" rel="noopener">Get the full app</a>`:`<p class="sub">Coming soon to ${STORE_NAME}.</p>`}<button class="ghost" data-go1>Back to puzzle 1</button></div>`;
+  return `<div class="done lock"><h2>Puzzle ${pn} is in the full version</h2><p class="sub">Puzzles 1 to ${FREE} in every level are free. One payment opens all of them.</p>${perks}
+   ${priceText?`<p class="price">${priceText.replace(/[<>&]/g,'')} <span>one time</span></p>`:''}
+   <button class="buy" data-buy="purchase">Unlock all puzzles</button><button class="ghost" data-buy="restore">Restore purchase</button><button class="ghost" data-go1>Back to puzzle 1</button><p class="sub" id="paymsg"></p></div>`;
+}
+async function runBuy(m,btn){
+  const msg=$('paymsg');btn.disabled=true;msg.textContent=m==='purchase'?`Talking to ${STORE_NAME}…`:'Checking your purchases…';
+  try{const r=await shop.call(m);
+   if(r.unlocked){shop.set(true);note('All puzzles are open. Enjoy.')}
+   else if(r.pending)msg.textContent='Waiting for approval. The puzzles open as soon as it goes through.';
+   else if(r.cancelled)msg.textContent='';
+   else msg.textContent=m==='restore'?`No earlier purchase found on this ${ANDROID?'Google account':'Apple ID'}.`:'The purchase did not go through.';
+  }catch(e){msg.textContent=`Could not reach ${STORE_NAME}. Check your connection and try again.`}
+  btn.disabled=false}
+function seedFor(l,p){return (l+1)*1000003+p*7919}
+function load(){
+  const L=LEVELS[lv];P=build(L.n,seedFor(lv,pn),L.min,L.max,L.extra);
+  P.solA=[...P.sol].map(Number);P.giv=[...P.givens].map(Number);P.cid=P.cage.split(',').map(Number);
+  const s=store.get('s'+lv+'_'+pn,null);
+  vals=P.giv.slice();kinds=P.giv.map(v=>v?'given':'');
+  if(s&&s.v&&s.v.length===vals.length){vals=s.v;kinds=s.k}
+  hist=[];sel=-1;colourCages();render();
+}
+function save(){store.set('s'+lv+'_'+pn,{v:vals,k:kinds});store.set('level',lv);store.set('p'+lv,pn)}
+function colourCages(){
+  const n=P.n,id=P.cid,k=Math.max(...id)+1,adj=Array.from({length:k},()=>new Set());
+  for(let i=0;i<n*n;i++){const r=(i/n)|0,c=i%n;if(c<n-1&&id[i]!==id[i+1]){adj[id[i]].add(id[i+1]);adj[id[i+1]].add(id[i])}if(r<n-1&&id[i]!==id[i+n]){adj[id[i]].add(id[i+n]);adj[id[i+n]].add(id[i])}}
+  P.col=[];const start=seedFor(lv,pn)%6;
+  for(let g=0;g<k;g++){const used=new Set([...adj[g]].map(x=>P.col[x]));let c=start;for(let t=0;t<6;t++){const cc=(start+g+t)%6;if(!used.has(cc)){c=cc;break}}P.col[g]=c}
+  P.csum=Array(k).fill(0);P.ccells=Array.from({length:k},()=>[]);
+  for(let i=0;i<n*n;i++){P.csum[id[i]]+=P.solA[i];P.ccells[id[i]].push(i)}
+  P.rs=[];P.cs=[];for(let r=0;r<n;r++){let s=0,t=0;for(let c=0;c<n;c++){s+=P.solA[r*n+c];t+=P.solA[c*n+r]}P.rs[r]=s;P.cs[r]=t}
+}
+function render(){
+  const n=P.n,id=P.cid;
+  $('levels').innerHTML=LEVELS.map((L,i)=>`<button data-l="${i}" aria-pressed="${i===lv}">${L.name}</button>`).join('');
+  $('pnum').textContent='Puzzle '+pn;$('prev').disabled=pn<=1;$('next').disabled=pn>=MAXP;
+  board.style.setProperty('--n',n);
+  let h='<div></div>';
+  for(let c=0;c<n;c++){let s=0,f=0;for(let r=0;r<n;r++){const v=vals[r*n+c];s+=v;if(v)f++}
+    const ok=f===n&&s===P.cs[c];h+=`<div class="sum${ok?' ok':''}${s>P.cs[c]?' over':''}" aria-label="Column ${c+1} sum ${P.cs[c]}">${P.cs[c]}<small>${f&&!ok?s:''}</small></div>`}
+  const sr=sel>=0?(sel/n)|0:-1,sc=sel>=0?sel%n:-1;
+  for(let r=0;r<n;r++){let s=0,f=0;for(let c=0;c<n;c++){const v=vals[r*n+c];s+=v;if(v)f++}
+    const ok=f===n&&s===P.rs[r];h+=`<div class="sum${ok?' ok':''}${s>P.rs[r]?' over':''}" aria-label="Row ${r+1} sum ${P.rs[r]}">${P.rs[r]}<small>${f&&!ok?s:''}</small></div>`;
+    for(let c=0;c<n;c++){const i=r*n+c,g=id[i];
+      const bt=r===0||id[i-n]!==g,bb=r===n-1||id[i+n]!==g,bl=c===0||id[i-1]!==g,br=c===n-1||id[i+1]!==g;
+      const w=x=>x?'2px':'0';
+      const first=P.ccells[g][0]===i;
+      let cls='cell';if(kinds[i])cls+=' '+kinds[i];
+      if(vals[i]&&kinds[i]==='user'&&showBad&&vals[i]!==P.solA[i])cls+=' bad';
+      if(i===sel)cls+=' selected';else if(r===sr||c===sc)cls+=' peer';
+      h+=`<div class="${cls}" data-i="${i}" role="button" aria-label="Row ${r+1} column ${c+1}${vals[i]?', '+vals[i]:', empty'}" style="background-color:var(--c${P.col[g]});border-width:${w(bt)} ${w(br)} ${w(bb)} ${w(bl)}">${first?`<span class="cs">${P.csum[g]}</span>`:''}${vals[i]||''}</div>`}}
+  board.innerHTML=h;
+  const lk=locked();board.style.display=lk?'none':'';
+  const solved=!lk&&vals.every((v,i)=>v===P.solA[i]);
+  if(solved)noteSolved();
+  $('doneBox').innerHTML=lk?lockCard():solved?`<div class="done"><p>Solved.</p><button id="nextP">Next puzzle</button></div>`:'';
+  $('pad').style.display=$('hint').parentNode.style.display=(solved||lk)?'none':'';
+  if(solved)$('nextP').onclick=()=>go(pn+1);
+  if(lk){$('doneBox').querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>runBuy(b.dataset.buy,b));$('doneBox').querySelector('[data-go1]').onclick=()=>go(1)}
+}
+function setVal(v,kind){
+  if(locked())return;
+  if(sel<0){note('Tap a square first.');return}
+  if(kinds[sel]==='given'){note('That number is part of the puzzle.');return}
+  hist.push([sel,vals[sel],kinds[sel]]);vals[sel]=v;kinds[sel]=v?(kind||'user'):'';
+  note('');save();render();
+}
+function note(t){$('note').textContent=t}
+function go(p){if(p<1||p>MAXP)return;pn=p;store.set('p'+lv,pn);store.set('level',lv);note('');load()}
+$('levels').onclick=e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.l;pn=store.get('p'+lv,1);store.set('level',lv);note('');load()};
+$('prev').onclick=()=>go(pn-1);$('next').onclick=()=>go(pn+1);
+board.onclick=e=>{const c=e.target.closest('.cell');if(!c)return;sel=+c.dataset.i;render()};
+$('pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join('')+'<button class="erase" data-d="0">Erase</button>';
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b)setVal(+b.dataset.d)};
+$('undo').onclick=()=>{const h=hist.pop();if(!h){note('Nothing to undo.');return}[sel,vals[h[0]],kinds[h[0]]]=[h[0],h[1],h[2]];save();render()};
+$('clear').onclick=()=>{const b=$('clear');if(b.dataset.ask){delete b.dataset.ask;b.textContent='Start over';hist=[];vals=P.giv.slice();kinds=P.giv.map(v=>v?'given':'');sel=-1;save();render();note('');return}
+  b.dataset.ask=1;b.textContent='Sure? Tap again';setTimeout(()=>{if(b.dataset.ask){delete b.dataset.ask;b.textContent='Start over'}},3000)};
+$('hint').onclick=()=>{
+  const n=P.n;
+  const wrong=vals.findIndex((v,i)=>v&&v!==P.solA[i]);
+  if(sel>=0&&vals[sel]&&vals[sel]!==P.solA[sel]){setVal(P.solA[sel],'hint');note('Fixed it.');return}
+  if(wrong>=0){sel=wrong;render();note('This number is not right. Tap Hint again to fix it.');return}
+  let target=sel>=0&&!vals[sel]?sel:-1;
+  if(target<0){ // pick the empty cell that pure sum logic pins down first
+    const t=easiestCell();target=t}
+  if(target<0)return;
+  sel=target;setVal(P.solA[target],'hint');note('Here is one number.');
+};
+function easiestCell(){
+  const n=P.n,N=n*n,lo=vals.map(v=>v||1),hi=vals.map(v=>v||9);
+  const cons=[];for(let r=0;r<n;r++){const c=[];for(let k=0;k<n;k++)c.push(r*n+k);cons.push({cells:c,sum:P.rs[r]})}
+  for(let k=0;k<n;k++){const c=[];for(let r=0;r<n;r++)c.push(r*n+k);cons.push({cells:c,sum:P.cs[k]})}
+  P.ccells.forEach((c,g)=>cons.push({cells:c,sum:P.csum[g]}));
+  for(let round=0;round<60;round++){
+    for(const {cells,sum} of cons){let sl=0,sh=0;for(const x of cells){sl+=lo[x];sh+=hi[x]}
+      for(const x of cells){const nl=Math.max(lo[x],sum-(sh-hi[x])),nh=Math.min(hi[x],sum-(sl-lo[x]));if(nl>nh)continue;sl+=nl-lo[x];sh+=nh-hi[x];lo[x]=nl;hi[x]=nh}}
+    const f=[...Array(N).keys()].find(i=>!vals[i]&&lo[i]===hi[i]);if(f!==undefined)return f}
+  return vals.findIndex(v=>!v);
+}
+document.addEventListener('keydown',e=>{
+  if($('help').open||locked())return;
+  const n=P.n;
+  if(/^[1-9]$/.test(e.key)){setVal(+e.key);e.preventDefault();return}
+  if(e.key==='Backspace'||e.key==='Delete'||e.key==='0'){setVal(0);e.preventDefault();return}
+  const mv={ArrowUp:-n,ArrowDown:n,ArrowLeft:-1,ArrowRight:1}[e.key];
+  if(mv!==undefined){e.preventDefault();if(sel<0){sel=0}else{const r=(sel/n)|0,c=sel%n;
+    if(e.key==='ArrowLeft'&&c>0||e.key==='ArrowRight'&&c<n-1||e.key==='ArrowUp'&&r>0||e.key==='ArrowDown'&&r<n-1)sel+=mv}render()}
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){$('undo').click();e.preventDefault()}
+});
+$('helpBtn').onclick=()=>{try{$('help').showModal()}catch(e){$('help').setAttribute('open','')}};
+$('helpClose').onclick=()=>{try{$('help').close()}catch(e){$('help').removeAttribute('open')}};
+$('showBad').checked=showBad;$('showBad').onchange=e=>{showBad=e.target.checked;store.set('showBad',showBad);render()};
+if(!store.get('seenHelp',false)){store.set('seenHelp',true);setTimeout(()=>$('helpBtn').click(),300)}
+load();
+}
+</script>
+</body>
+</html>
