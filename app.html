@@ -121,7 +121,8 @@ const FREE=10; // puzzles 1-10 of every level are free
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const ANDROID=NATIVE?window.Capacitor.getPlatform()==='android':/Android/i.test(navigator.userAgent);
 const WEBSITE=!NATIVE&&/(^|\.)github\.io$|sildpartners\.com$/.test(location.hostname);
-const OPEN=!NATIVE&&!WEBSITE; // private link: all puzzles open
+if(!NATIVE&&location.hash==='#silvergrove'){store.set('open',true);history.replaceState(null,'',location.pathname)}
+const OPEN=!NATIVE&&(!WEBSITE||store.get('open',false)); // private link, or the owner's own device on the website: all puzzles open
 // Set these once the apps are live:
 const APP_STORE_URL='';
 const PLAY_URL='';
